@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "author": "Lab7 - Smart Environment",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -60,
+      "left": 230,
+      "attrs": {
+        "temperature": "28.5",
+        "humidity": "65"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_light",
+      "top": 120,
+      "left": 240,
+      "attrs": {
+        "label": "Light Sensor Sim (GPIO 34)"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_main",
+      "top": 40,
+      "left": -120,
+      "attrs": {
+        "color": "yellow",
+        "label": "Lamp V3 (GPIO 2)"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_fan",
+      "top": 140,
+      "left": -120,
+      "attrs": {
+        "color": "cyan",
+        "label": "Dimmer/Fan V4 (GPIO 4)"
+      }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "dht1:VCC", "esp:3V3", "red", [] ],
+    [ "dht1:SDA", "esp:15", "green", [] ],
+    [ "dht1:GND", "esp:GND.1", "black", [] ],
+    [ "pot_light:VCC", "esp:3V3", "red", [] ],
+    [ "pot_light:SIG", "esp:34", "orange", [] ],
+    [ "pot_light:GND", "esp:GND.2", "black", [] ],
+    [ "led_main:A", "esp:2", "yellow", [] ],
+    [ "led_main:C", "esp:GND.3", "black", [] ],
+    [ "led_fan:A", "esp:4", "cyan", [] ],
+    [ "led_fan:C", "esp:GND.3", "black", [] ]
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "template": {
+    "name": "Smart Environment",
+    "hardware": "ESP32",
+    "connection_type": "WiFi",
+    "description": "Lab 7 No-Code IoT Monitoring & Control Template"
+  },
+  "datastreams": [
+    {
+      "pin": "V0",
+      "name": "Temperature",
+      "data_type": "Double",
+      "units": "°C",
+      "min": 0,
+      "max": 50,
+      "default_value": 25.0,
+      "widget": "Gauge + Line Chart (Red alert > 35°C)"
+    },
+    {
+      "pin": "V1",
+      "name": "Humidity",
+      "data_type": "Double",
+      "units": "%",
+      "min": 0,
+      "max": 100,
+      "default_value": 60.0,
+      "widget": "Gauge + Line Chart"
+    },
+    {
+      "pin": "V2",
+      "name": "Light Intensity",
+      "data_type": "Integer",
+      "units": "lux",
+      "min": 0,
+      "max": 1000,
+      "default_value": 450,
+      "widget": "Value Display + Line Chart"
+    },
+    {
+      "pin": "V3",
+      "name": "Lamp / Relay Switch",
+      "data_type": "Integer",
+      "units": "bool",
+      "min": 0,
+      "max": 1,
+      "default_value": 0,
+      "widget": "Switch / Button"
+    },
+    {
+      "pin": "V4",
+      "name": "Dimmer / Fan Speed",
+      "data_type": "Integer",
+      "units": "%",
+      "min": 0,
+      "max": 100,
+      "default_value": 50,
+      "widget": "Slider"
+    },
+    {
+      "pin": "V5",
+      "name": "Connection Status",
+      "data_type": "String",
+      "units": "",
+      "default_value": "ONLINE",
+      "widget": "Value Display"
+    }
+  ],
+  "events": [
+    {
+      "code": "high_temperature",
+      "name": "High Temperature Alert",
+      "type": "CRITICAL",
+      "trigger_condition": "V0 > 35",
+      "actions": [
+        "Send Push Notification to Mobile & Web",
+        "Log incident in Event Log widget",
+        "Change Temperature Gauge color to Red"
+      ]
+    }
+  ],
+  "rbac_roles": [
+    {
+      "role": "Admin",
+      "permissions": ["view_sensors", "view_chart", "view_events", "control_V3", "control_V4"]
+    },
+    {
+      "role": "Viewer (Read-only)",
+      "permissions": ["view_sensors", "view_chart", "view_events"]
+    }
+  ]
+}

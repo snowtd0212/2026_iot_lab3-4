@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Environment - No-Code IoT Dashboard (Lab 7)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .app-shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      transition: max-width 0.3s ease;
+    }
+    .app-shell.mobile-mode {
+      max-width: 410px;
+      border: 8px solid #334155;
+      border-radius: 28px;
+      padding: 14px;
+      background: #0b1220;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+    }
+    .brand h1 { font-size: 1.25rem; display: flex; align-items: center; gap: 10px; }
+    .brand p { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--card-border);
+      background: #0f172a;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .pill.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .pill.admin { border-color: var(--green); color: var(--green); }
+    .pill.viewer { border-color: var(--amber); color: var(--amber); }
+    .alert-banner {
+      display: none;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      animation: pulse 1.5s infinite;
+    }
+    .alert-banner.show { display: flex; justify-content: space-between; align-items: center; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 14px 0 10px;
+    }
+    .grid-sensors {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .app-shell.mobile-mode .grid-sensors,
+    .app-shell.mobile-mode .grid-main {
+      grid-template-columns: 1fr;
+    }
+    .grid-main {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px;
+      position: relative;
+    }
+    .card.alert-red {
+      border-color: var(--red);
+      background: linear-gradient(180deg, rgba(239,68,68,0.16), var(--card));
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .vpin-badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: var(--accent);
+      border: 1px solid var(--card-border);
+      font-family: monospace;
+    }
+    .gauge-wrap { display: flex; flex-direction: column; align-items: center; padding: 6px 0; }
+    .gauge-svg { width: 170px; height: 105px; }
+    .gauge-val { font-size: 1.65rem; font-weight: 700; margin-top: -10px; }
+    .big-value { font-size: 2rem; font-weight: 700; margin: 14px 0 6px; }
+    .sub-note { font-size: 0.8rem; color: var(--muted); }
+    .status-dot {
+      display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px;
+      background: var(--green);
+    }
+    .status-dot.offline { background: var(--amber); }
+
+    /* Controls */
+    .control-item {
+      padding: 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      margin-bottom: 12px;
+    }
+    .control-row { display: flex; justify-content: space-between; align-items: center; }
+    .switch-btn {
+      width: 56px; height: 30px; border-radius: 999px; border: none;
+      background: #475569; position: relative; cursor: pointer; transition: 0.2s;
+    }
+    .switch-btn.on { background: var(--green); }
+    .switch-btn::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px;
+      border-radius: 50%; background: #fff; transition: 0.2s;
+    }
+    .switch-btn.on::after { left: 29px; }
+    .switch-btn:disabled, input:disabled, button:disabled {
+      opacity: 0.45; cursor: not-allowed;
+    }
+    input[type="range"] { width: 100%; margin-top: 10px; accent-color: var(--accent); }
+    .readonly-banner {
+      display: none;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid var(--amber);
+      color: #fde68a;
+      font-size: 0.8rem;
+    }
+    .readonly-banner.show { display: block; }
+
+    /* Chart */
+    .chart-controls { display: flex; gap: 6px; }
+    .chart-box { width: 100%; height: 230px; }
+    svg#historySvg { width: 100%; height: 100%; overflow: visible; }
+
+    /* Event Log */
+    .event-list { max-height: 220px; overflow-y: auto; font-size: 0.82rem; }
+    .event-row {
+      padding: 8px 10px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+    }
+    .lvl { font-weight: 700; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; }
+    .lvl.CRITICAL { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .lvl.WARNING { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .lvl.INFO { background: rgba(56,189,248,0.2); color: #7dd3fc; }
+
+    /* Toast */
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 50;
+      background: #7f1d1d; border: 1px solid var(--red); color: #fff;
+      padding: 14px 18px; border-radius: 12px; max-width: 360px;
+      display: none; box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header>
+      <div class="brand">
+        <h1>🌡️ Smart Environment <span class="vpin-badge" id="deviceBadge">ESP32_ENV_01</span></h1>
+        <p>No-Code IoT Dashboard (Blynk / Node-RED Compatible) — Lab 7</p>
+      </div>
+      <div class="toolbar">
+        <button class="pill active" id="btnWeb" onclick="setLayout('web')">🖥️ Web View</button>
+        <button class="pill" id="btnMobile" onclick="setLayout('mobile')">📱 Mobile View</button>
+        <button class="pill admin" id="btnRole" onclick="toggleRole()">👤 Role: ADMIN</button>
+        <button class="pill" onclick="copyShareLink()">🔗 Share Read-Only</button>
+      </div>
+    </header>
+
+    <div class="alert-banner" id="alertBanner">
+      <span id="alertText">⚠️ CẢNH BÁO: Nhiệt độ vượt ngưỡng 35.0°C!</span>
+      <span class="vpin-badge">AUTOMATION TRIGGERED</span>
+    </div>
+
+    <div class="section-title">📊 Khu vực Giám sát Cảm biến (Sensors)</div>
+    <div class="grid-sensors">
+      <!-- Gauge V0: Temperature -->
+      <div class="card" id="tempCard">
+        <div class="card-header"><span>🌡️ Nhiệt độ</span><span class="vpin-badge">V0 | 0–50°C</span></div>
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 180 105">
+            <path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="#334155" stroke-width="14" stroke-linecap="round"/>
+            <path id="tempArc" d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="110"/>
+          </svg>
+          <div class="gauge-val" id="valV0">-- °C</div>
+          <div class="sub-note" id="tempStatus">Ngưỡng cảnh báo: &gt; 35°C</div>
+        </div>
+      </div>
+
+      <!-- Gauge V1: Humidity -->
+      <div class="card">
+        <div class="card-header"><span>💧 Độ ẩm</span><span class="vpin-badge">V1 | 0–100%</span></div>
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 180 105">
+            <path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="#334155" stroke-width="14" stroke-linecap="round"/>
+            <path id="humArc" d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="#22c55e" stroke-width="14" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="110"/>
+          </svg>
+          <div class="gauge-val" id="valV1">-- %</div>
+          <div class="sub-note">Cảm biến độ ẩm không khí</div>
+        </div>
+      </div>
+
+      <!-- Value Display V2: Light -->
+      <div class="card">
+        <div class="card-header"><span>☀️ Ánh sáng</span><span class="vpin-badge">V2 | lux</span></div>
+        <div class="big-value" id="valV2">-- lux</div>
+        <div class="sub-note">Value Display thời gian thực</div>
+      </div>
+
+      <!-- Value Display V5: Connection Status -->
+      <div class="card">
+        <div class="card-header"><span>📡 Trạng thái kết nối</span><span class="vpin-badge">V5</span></div>
+        <div class="big-value" style="font-size:1.5rem">
+          <span class="status-dot" id="connDot"></span><span id="valV5">ONLINE</span>
+        </div>
+        <div class="sub-note" id="lastSeenText">Cập nhật: vừa xong</div>
+      </div>
+    </div>
+
+    <div class="grid-main">
+      <!-- History Chart -->
+      <div class="card">
+        <div class="card-header">
+          <span>📈 Biểu đồ biến động (History Chart)</span>
+          <div class="chart-controls">
+            <button class="pill active" id="rangeLive" onclick="setRange('live')">Live</button>
+            <button class="pill" id="range1h" onclick="setRange('1h')">1h</button>
+            <button class="pill" id="range1d" onclick="setRange('1d')">1d</button>
+          </div>
+        </div>
+        <div class="chart-box">
+          <svg id="historySvg" viewBox="0 0 600 210" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="sub-note" style="margin-top:6px;">
+          <span style="color:#38bdf8">● Nhiệt độ (V0 °C)</span> &nbsp;&nbsp;
+          <span style="color:#22c55e">● Độ ẩm (V1 %)</span>
+        </div>
+      </div>
+
+      <!-- Control Panel -->
+      <div class="card">
+        <div class="card-header"><span>🎛️ Khu vực Điều khiển (Controls)</span><span class="vpin-badge">V3 &amp; V4</span></div>
+        <div class="readonly-banner" id="readonlyBanner">
+          🔒 Chế độ <b>Read-Only (Viewer)</b>: Các nút điều khiển đã bị vô hiệu hóa theo phân quyền.
+        </div>
+
+        <div class="control-item">
+          <div class="control-row">
+            <div>
+              <strong>💡 Công tắc Đèn / Relay</strong>
+              <div class="sub-note">Virtual Pin V3: <span id="lblV3">OFF (0)</span></div>
+            </div>
+            <button class="switch-btn" id="switchV3" onclick="toggleSwitch()"></button>
+          </div>
+        </div>
+
+        <div class="control-item">
+          <div class="control-row">
+            <strong>🌀 Độ sáng / Tốc độ quạt (V4)</strong>
+            <span class="vpin-badge" id="lblV4">50%</span>
+          </div>
+          <input type="range" id="sliderV4" min="0" max="100" value="50" onchange="updateSlider(this.value)" oninput="document.getElementById('lblV4').textContent=this.value+'%'" />
+        </div>
+
+        <div class="control-item" style="margin-bottom:0">
+          <div class="sub-note" style="margin-bottom:8px;">🧪 Kiểm thử nhanh cảnh báo (BTVN 2):</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="pill" id="btnSimHot" onclick="simulateTemp(38.5)">🔥 Giả lập 38.5°C</button>
+            <button class="pill" id="btnSimNorm" onclick="simulateTemp(27.0)">❄️ Về 27.0°C</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="card" style="margin-top:16px;">
+      <div class="card-header"><span>📝 Nhật ký sự kiện cảnh báo (Event Log)</span><span class="vpin-badge">Automation History</span></div>
+      <div class="event-list" id="eventList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="pushToast">
+    <strong>🔔 PUSH NOTIFICATION</strong>
+    <div id="toastMsg" style="margin-top:4px;font-size:0.88rem;"></div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    let currentRole = (params.get('role') || 'admin').toLowerCase() === 'viewer' ? 'viewer' : 'admin';
+    let currentRange = 'live';
+    let currentV3 = 0;
+    let lastAlertState = false;
+
+    function setLayout(mode) {
+      const shell = document.getElementById('appShell');
+      document.getElementById('btnWeb').classList.toggle('active', mode === 'web');
+      document.getElementById('btnMobile').classList.toggle('active', mode === 'mobile');
+      shell.classList.toggle('mobile-mode', mode === 'mobile');
+    }
+
+    function applyRoleUI() {
+      const isViewer = currentRole === 'viewer';
+      const btnRole = document.getElementById('btnRole');
+      btnRole.textContent = isViewer ? '👁️ Role: VIEWER (Read-Only)' : '👤 Role: ADMIN';
+      btnRole.className = 'pill ' + (isViewer ? 'viewer' : 'admin');
+
+      document.getElementById('readonlyBanner').classList.toggle('show', isViewer);
+      document.getElementById('switchV3').disabled = isViewer;
+      document.getElementById('sliderV4').disabled = isViewer;
+      document.getElementById('btnSimHot').disabled = isViewer;
+      document.getElementById('btnSimNorm').disabled = isViewer;
+    }
+
+    function toggleRole() {
+      currentRole = currentRole === 'admin' ? 'viewer' : 'admin';
+      const url = new URL(window.location.href);
+      url.searchParams.set('role', currentRole);
+      window.history.replaceState({}, '', url);
+      applyRoleUI();
+    }
+
+    function copyShareLink() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('role', 'viewer');
+      navigator.clipboard?.writeText(url.toString());
+      alert('Đã tạo link chia sẻ Read-Only (Viewer):\n' + url.toString());
+    }
+
+    function setRange(r) {
+      currentRange = r;
+      ['Live', '1h', '1d'].forEach(k => {
+        document.getElementById('range' + k).classList.toggle('active', k.toLowerCase() === r);
+      });
+      fetchState();
+    }
+
+    function setGauge(arcId, value, maxVal, color) {
+      const ratio = Math.max(0, Math.min(1, value / maxVal));
+      const len = 220;
+      const offset = len * (1 - ratio);
+      const arc = document.getElementById(arcId);
+      arc.setAttribute('stroke-dashoffset', offset.toFixed(1));
+      if (color) arc.setAttribute('stroke', color);
+    }
+
+    function renderChart(history) {
+      const svg = document.getElementById('historySvg');
+      if (!history || history.length < 2) {
+        svg.innerHTML = '<text x="240" y="105" fill="#94a3b8" font-size="13">Đang chờ dữ liệu...</text>';
+        return;
+      }
+      const w = 600, h = 190, padL = 35, padB = 20;
+      const plotW = w - padL - 10;
+      const plotH = h - 10;
+
+      const toPoints = (key, maxY) => history.map((pt, idx) => {
+        const x = padL + (idx / (history.length - 1)) * plotW;
+        const y = plotH - (Math.max(0, Math.min(maxY, pt[key])) / maxY) * (plotH - 10);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+
+      const gridLines = [0, 25, 50, 75, 100].map(pct => {
+        const y = plotH - (pct / 100) * (plotH - 10);
+        return `<line x1="${padL}" y1="${y}" x2="${w-10}" y2="${y}" stroke="#334155" stroke-dasharray="3,3" />
+                <text x="2" y="${y+4}" fill="#64748b" font-size="10">${pct}</text>`;
+      }).join('');
+
+      const firstT = history[0].time_str || '';
+      const lastT = history[history.length - 1].time_str || '';
+
+      svg.innerHTML = `
+        ${gridLines}
+        <polyline fill="none" stroke="#22c55e" stroke-width="2.2" points="${toPoints('V1', 100)}" />
+        <polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${toPoints('V0', 50)}" />
+        <text x="${padL}" y="205" fill="#64748b" font-size="10">${firstT}</text>
+        <text x="${w-60}" y="205" fill="#64748b" font-size="10">${lastT}</text>
+      `;
+    }
+
+    async function postControl(payload) {
+      const res = await fetch('/api/pins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-User-Role': currentRole },
+        body: JSON.stringify(payload)
+      });
+      if (res.status === 403) {
+        alert('⛔ Truy cập bị từ chối: Tài khoản Viewer chỉ có quyền xem!');
+        return;
+      }
+      await fetchState();
+    }
+
+    function toggleSwitch() {
+      postControl({ V3: currentV3 ? 0 : 1 });
+    }
+
+    function updateSlider(val) {
+      postControl({ V4: Number(val) });
+    }
+
+    function simulateTemp(temp) {
+      postControl({ V0: temp });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('pushToast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 5000);
+    }
+
+    async function fetchState() {
+      try {
+        const res = await fetch(`/api/state?range=${currentRange}&role=${currentRole}`);
+        const data = await res.json();
+        const p = data.pins;
+
+        const temp = Number(p.V0);
+        const hum = Number(p.V1);
+        const isAlert = Boolean(data.alert_active);
+
+        document.getElementById('valV0').textContent = temp.toFixed(1) + ' °C';
+        document.getElementById('valV1').textContent = hum.toFixed(1) + ' %';
+        document.getElementById('valV2').textContent = p.V2 + ' lux';
+        document.getElementById('valV5').textContent = p.V5;
+        document.getElementById('lastSeenText').textContent = `Cập nhật ${data.last_seen_sec_ago}s trước`;
+        document.getElementById('connDot').classList.toggle('offline', p.V5 !== 'ONLINE');
+
+        setGauge('tempArc', temp, 50, isAlert ? '#ef4444' : '#38bdf8');
+        setGauge('humArc', hum, 100, '#22c55e');
+
+        document.getElementById('tempCard').classList.toggle('alert-red', isAlert);
+        document.getElementById('alertBanner').classList.toggle('show', isAlert);
+        document.getElementById('alertText').textContent =
+          `⚠️ CẢNH BÁO NHIỆT ĐỘ CAO: ${temp.toFixed(1)}°C > ${data.alert_threshold}°C!`;
+
+        if (isAlert && !lastAlertState) {
+          showToast(`Nhiệt độ đạt ${temp.toFixed(1)}°C (vượt ngưỡng ${data.alert_threshold}°C)`);
+        }
+        lastAlertState = isAlert;
+
+        currentV3 = Number(p.V3);
+        document.getElementById('switchV3').classList.toggle('on', currentV3 === 1);
+        document.getElementById('lblV3').textContent = currentV3 ? 'ON (1)' : 'OFF (0)';
+
+        const slider = document.getElementById('sliderV4');
+        if (document.activeElement !== slider) {
+          slider.value = Number(p.V4);
+          document.getElementById('lblV4').textContent = p.V4 + '%';
+        }
+
+        renderChart(data.history);
+
+        const evHtml = (data.events || []).map(ev => `
+          <div class="event-row">
+            <span class="lvl ${ev.level}">${ev.level}</span>
+            <span style="color:#94a3b8;font-family:monospace">${ev.time_str}</span>
+            <span>${ev.message}</span>
+          </div>
+        `).join('');
+        document.getElementById('eventList').innerHTML = evHtml;
+      } catch (err) {
+        console.error('Fetch error:', err);
+      }
+    }
+
+    applyRoleUI();
+    fetchState();
+    setInterval(fetchState, 2000);
+  </script>
+</body>
+</html>
