@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "author": "Lab8 - BTVN 2 Auto-Recovery & State Sync",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht1", "top": -50, "left": 220, "attrs": { "temperature": "29.0", "humidity": "66" } },
+    { "type": "wokwi-led", "id": "led_lamp", "top": 40, "left": -120, "attrs": { "color": "yellow", "label": "Lamp/Relay (GPIO 2)" } },
+    { "type": "wokwi-led", "id": "led_net", "top": 110, "left": -120, "attrs": { "color": "green", "label": "Network Status (GPIO 5)" } },
+    { "type": "wokwi-pushbutton", "id": "btn_lamp", "top": 180, "left": -120, "attrs": { "color": "blue", "label": "Toggle Lamp (GPIO 18)" } },
+    { "type": "wokwi-pushbutton", "id": "btn_drop", "top": 260, "left": -120, "attrs": { "color": "red", "label": "Simulate Net Drop (GPIO 19)" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "dht1:VCC", "esp:3V3", "red", [] ],
+    [ "dht1:SDA", "esp:15", "green", [] ],
+    [ "dht1:GND", "esp:GND.1", "black", [] ],
+    [ "led_lamp:A", "esp:2", "yellow", [] ],
+    [ "led_lamp:C", "esp:GND.2", "black", [] ],
+    [ "led_net:A", "esp:5", "green", [] ],
+    [ "led_net:C", "esp:GND.2", "black", [] ],
+    [ "btn_lamp:1.l", "esp:18", "blue", [] ],
+    [ "btn_lamp:2.r", "esp:GND.3", "black", [] ],
+    [ "btn_drop:1.l", "esp:19", "red", [] ],
+    [ "btn_drop:2.r", "esp:GND.3", "black", [] ]
+  ]
+}
